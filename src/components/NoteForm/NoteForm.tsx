@@ -1,5 +1,8 @@
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { createNote } from "../../services/noteService";
+import type { Note } from "../../types/note";
 import css from "./NoteForm.module.css";
 
 interface FormValues {
@@ -9,7 +12,6 @@ interface FormValues {
 }
 
 interface NoteFormProps {
-  onSubmit: (values: FormValues) => void;
   onCancel: () => void;
 }
 
@@ -22,7 +24,7 @@ const NoteSchema = Yup.object().shape({
   tag: Yup.string()
     .oneOf(
       ["Todo", "Work", "Personal", "Meeting", "Shopping"],
-      "Некорректный тег",
+      "Некоректний тег",
     )
     .required("Обов'язкове поле"),
 });
@@ -33,13 +35,23 @@ const initialValues: FormValues = {
   tag: "Todo",
 };
 
-export default function NoteForm({ onSubmit, onCancel }: NoteFormProps) {
+export default function NoteForm({ onCancel }: NoteFormProps) {
+  const queryClient = useQueryClient();
+
+  const createMutation = useMutation({
+    mutationFn: (newNote: Omit<Note, "id">) => createNote(newNote),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["notes"] });
+      onCancel();
+    },
+  });
+
   return (
     <Formik
       initialValues={initialValues}
       validationSchema={NoteSchema}
       onSubmit={(values, { resetForm }) => {
-        onSubmit(values);
+        createMutation.mutate(values);
         resetForm();
       }}
     >
@@ -90,9 +102,9 @@ export default function NoteForm({ onSubmit, onCancel }: NoteFormProps) {
             <button
               type="submit"
               className={css.submitButton}
-              disabled={isSubmitting}
+              disabled={isSubmitting || createMutation.isPending}
             >
-              Create note
+              {createMutation.isPending ? "Creating..." : "Create note"}
             </button>
           </div>
         </Form>

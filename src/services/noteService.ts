@@ -35,11 +35,7 @@ export const createNote = async (noteData: Omit<Note, "id">): Promise<Note> => {
   return response.data;
 };
 
-export const deleteNote = async (
-  id: string,
-): Promise<{ id: string; message: string }> => {
-  const response = await api.delete<{ id: string; message: string }>(
-    `/notes/${id}`,
-  );
+export const deleteNote = async (id: string): Promise<Note> => {
+  const response = await api.delete<Note>(`/notes/${id}`);
   return response.data;
 };
