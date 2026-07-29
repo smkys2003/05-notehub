@@ -39,8 +39,8 @@ export default function App() {
     placeholderData: keepPreviousData,
   });
 
-  const createMutation = useMutation<Note, Error, Omit<Note, "id">>({
-    mutationFn: createNote,
+  const createMutation = useMutation({
+    mutationFn: (newNote: Omit<Note, "id">) => createNote(newNote),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notes"] });
       setIsModalOpen(false);
@@ -50,26 +50,27 @@ export default function App() {
   return (
     <div className={css.app}>
       <header className={css.toolbar}>
-        <button className={css.button} onClick={() => setIsModalOpen(true)}>
-          Create note +
-        </button>
-
         <SearchBox value={inputValue} onChange={handleSearchChange} />
 
-        {data && data.totalPages > 1 && (
+        {data && data.totalPages > 1 ? (
           <Pagination
             totalPages={data.totalPages}
             currentPage={page}
             onPageChange={(newPage) => setPage(newPage)}
           />
+        ) : (
+          <div style={{ flex: 1 }} />
         )}
+
+        <button className={css.button} onClick={() => setIsModalOpen(true)}>
+          Create note +
+        </button>
       </header>
 
       {isLoading && <p className={css.loading}>Loading notes...</p>}
       {isError && (
         <p className={css.error}>
-          Error:{" "}
-          {error instanceof Error ? error.message : "Something went wrong"}
+          Error: {error?.message || "Something went wrong"}
         </p>
       )}
 
